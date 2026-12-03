@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VAPOR-MT // Simulador Visual de Máquina de Turing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Atmósfera Vaporwave sutil de fondo -->
+  <div class="vapor-backdrop" aria-hidden="true">
+    <div class="vapor-glow-orb vapor-glow-left"></div>
+    <div class="vapor-glow-orb vapor-glow-right"></div>
+    <div class="vapor-sun"></div>
+    <div class="vapor-grid-plane"></div>
+    <div class="vapor-scanlines"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Barra Superior -->
+    <header class="topbar glass-panel">
+      <div class="brand-block">
+        <div class="brand-badge">AUTOMATA // ENGINE v1.0</div>
+        <h1 class="brand-title">
+          <span class="neon-cyan">VAPOR-MT</span>
+          <span class="title-sep">//</span>
+          <span class="title-sub">Simulador Visual de Máquina de Turing</span>
+        </h1>
+        <p class="brand-formula mono">
+          M = (Q, Σ, Γ, δ, q₀, B, F, q<sub>rej</sub>) · Lenguaje por defecto:
+          <span class="neon-gold">L = { 0ⁿ1ⁿ | n ≥ 1 }</span>
+        </p>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="machineStatusPill" class="status-pill status-valid" title="Estado de validación formal de la máquina">
+          <span class="pulse-dot"></span>
+          <span id="machineStatusText">Máquina Válida</span>
+        </div>
+
+        <div class="preset-group">
+          <label for="presetSelect" class="sr-only">Plantilla de Máquina</label>
+          <select id="presetSelect" class="vapor-select" title="Seleccionar máquina preconfigurada">
+            <option value="0n1n">L = { 0ⁿ1ⁿ | n ≥ 1 } (Por defecto)</option>
+            <option value="evenOnes">Paridad Par de 1s sobre {0,1}</option>
+          </select>
+          <button id="btnRestoreDefault" class="btn btn-outline-gold" type="button" title="Restaurar la Máquina de Turing determinista para L = {0ⁿ1ⁿ | n ≥ 1}">
+            ↺ Restaurar 0ⁿ1ⁿ
+          </button>
+        </div>
+
+        <button id="btnAudioToggle" class="btn btn-audio is-on" type="button" aria-pressed="true" title="Activar o desactivar sintetizador retro Web Audio">
+          <span id="audioIcon">🔊</span>
+          <span id="audioLabel">Synth ON</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- PANEL HERO: CINTA, CABEZAL, CONTROLES Y VEREDICTO -->
+      <section class="glass-panel stage-panel" aria-label="Simulación de Cinta y Cabezal">
+        <div class="panel-header">
+          <div class="panel-title-wrap">
+            <span class="panel-tag">01 // CINTA Y CONTROL DE EJECUCIÓN</span>
+            <h2 id="activeMachineTitle" class="panel-title">Reconocedor L = { 0ⁿ1ⁿ | n ≥ 1 }</h2>
+          </div>
+          <div class="step-badge mono">
+            PASO <span id="headerStepCount" class="neon-gold">0</span>
+          </div>
+        </div>
+
+        <!-- Barra de entrada y pruebas rápidas -->
+        <div class="input-and-tests">
+          <form id="inputLoadForm" class="input-control-group" autocomplete="off">
+            <label for="tapeInput" class="field-label">Cadena de entrada (w ∈ Σ*)</label>
+            <div class="input-row">
+              <input
+                id="tapeInput"
+                type="text"
+                class="vapor-input mono"
+                value="0011"
+                placeholder="Ej. 0011 (vacío = ε)"
+                spellcheck="false"
+              />
+              <button id="btnLoadInput" type="submit" class="btn btn-cyan">
+                Cargar en Cinta
+              </button>
+            </div>
+            <p id="inputValidationMsg" class="input-hint mono">
+              Alfabeto permitido Σ = { 0, 1 } · Deja vacío para probar cadena ε.
+            </p>
+          </form>
+
+          <div class="quick-tests-group">
+            <div class="quick-test-row">
+              <span class="quick-label valid-label">✓ Válidas (0ⁿ1ⁿ):</span>
+              <div class="pill-list">
+                <button type="button" class="test-pill pill-valid mono" data-test="01">01</button>
+                <button type="button" class="test-pill pill-valid mono" data-test="0011">0011</button>
+                <button type="button" class="test-pill pill-valid mono" data-test="000111">000111</button>
+                <button type="button" class="test-pill pill-valid mono" data-test="00001111">00001111</button>
+              </div>
+            </div>
+            <div class="quick-test-row">
+              <span class="quick-label invalid-label">✕ Inválidas:</span>
+              <div class="pill-list">
+                <button type="button" class="test-pill pill-invalid mono" data-test="">ε (vacía)</button>
+                <button type="button" class="test-pill pill-invalid mono" data-test="001">001</button>
+                <button type="button" class="test-pill pill-invalid mono" data-test="011">011</button>
+                <button type="button" class="test-pill pill-invalid mono" data-test="0101">0101</button>
+                <button type="button" class="test-pill pill-invalid mono" data-test="00011">00011</button>
+                <button type="button" class="test-pill pill-invalid mono" data-test="111000">111000</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Visor Interactivo de Cinta Infinita -->
+        <div class="tape-stage">
+          <div class="tape-toolbar">
+            <span class="tape-legend mono">
+              <span class="legend-chip chip-head">Cabezal</span>
+              <span class="legend-chip chip-written">Celda escrita</span>
+              <span class="legend-chip chip-marked">Marca (X / Y)</span>
+              <span class="legend-chip chip-blank">Blanco (⊔)</span>
+            </span>
+            <button id="btnCenterHead" type="button" class="btn btn-sm btn-ghost">
+              ⌖ Centrar Cabezal
+            </button>
+          </div>
+
+          <div id="tapeViewport" class="tape-viewport" tabindex="0" aria-label="Cinta de la Máquina de Turing">
+            <div id="tapeTrack" class="tape-track">
+              <!-- Celdas renderizadas dinámicamente -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetría en Tiempo Real + Veredicto -->
+        <div class="telemetry-grid">
+          <div class="telemetry-card">
+            <span class="telemetry-label">Estado Actual</span>
+            <div id="telState" class="telemetry-value mono neon-purple">q0</div>
+          </div>
+
+          <div class="telemetry-card">
+            <span class="telemetry-label">Símbolo Leído</span>
+            <div id="telSymbol" class="telemetry-value mono neon-gold">0</div>
+          </div>
+
+          <div class="telemetry-card telemetry-wide">
+            <span class="telemetry-label">Instrucción / Transición Aplicada</span>
+            <div id="telRule" class="telemetry-value telemetry-rule mono">Inicio</div>
+          </div>
+
+          <div class="telemetry-card">
+            <span class="telemetry-label">Posición Cabezal</span>
+            <div id="telHeadPos" class="telemetry-value mono neon-cyan">0</div>
+          </div>
+        </div>
+
+        <!-- Veredicto Final / Estado de Simulación -->
+        <div id="verdictBanner" class="verdict-banner verdict-ready" role="status" aria-live="polite">
+          <div class="verdict-badge" id="verdictBadge">LISTA PARA SIMULAR</div>
+          <p class="verdict-reason" id="verdictReason">
+            Máquina lista. Presiona Paso Siguiente o Auto-Play para iniciar.
+          </p>
+        </div>
+
+        <!-- Controles de Reproducción -->
+        <div class="controls-dock">
+          <div class="playback-buttons">
+            <button id="btnReset" type="button" class="btn btn-ghost" title="Reiniciar simulación (R)">
+              ⏮ Reiniciar
+            </button>
+            <button id="btnStepBack" type="button" class="btn btn-purple" title="Paso Anterior (Flecha Izquierda)">
+              ◀ Paso Anterior
+            </button>
+            <button id="btnStepForward" type="button" class="btn btn-cyan" title="Paso Siguiente (Flecha Derecha)">
+              Paso Siguiente ▶
+            </button>
+            <button id="btnAutoPlay" type="button" class="btn btn-magenta" title="Auto-Play / Pausar (Espacio)">
+              ▶ Auto-Play
+            </button>
+            <button id="btnRunAll" type="button" class="btn btn-gold" title="Ejecutar toda la cadena hasta detenerse">
+              ⏭ Ejecutar Todo
+            </button>
+          </div>
+
+          <div class="speed-control">
+            <label for="speedSlider" class="speed-label mono">
+              Velocidad: <span id="speedValueLabel" class="neon-cyan">320 ms</span>
+            </label>
+            <input
+              id="speedSlider"
+              type="range"
+              min="40"
+              max="1400"
+              step="20"
+              value="320"
+              class="vapor-slider"
+              title="Ajustar velocidad de Auto-Play (izquierda = rápido, derecha = lento)"
+            />
+            <span class="shortcuts-hint mono">Espacio: Play/Pausa · ←/→: Paso · R: Reiniciar</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ÁREA INFERIOR DE 2 COLUMNAS -->
+      <div class="workbench-grid">
+        <!-- COLUMNA IZQUIERDA: DEFINICIÓN FORMAL Y TABLA DE TRANSICIONES -->
+        <section class="glass-panel editor-panel" aria-label="Definición Formal y Transiciones">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-tag">02 // DEFINICIÓN FORMAL Y REGLAS δ</span>
+              <h2 class="panel-title">Arquitectura de la Máquina</h2>
+            </div>
+            <div class="tab-switcher" role="tablist">
+              <button type="button" class="tab-btn is-active" data-tab="transitions" role="tab" aria-selected="true">
+                Transiciones (δ)
+              </button>
+              <button type="button" class="tab-btn" data-tab="formal" role="tab" aria-selected="false">
+                Tupla Formal (Q, Σ, Γ)
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel de Validación Formal -->
+          <div id="validationBox" class="validation-box is-valid">
+            <div class="validation-summary" id="validationSummary">
+              ✓ Máquina bien formada y determinista.
+            </div>
+            <ul id="validationList" class="validation-list"></ul>
+          </div>
+
+          <!-- TAB 1: TABLA DE TRANSICIONES -->
+          <div id="tab-transitions" class="tab-pane is-active">
+            <form id="addTransitionForm" class="add-rule-form">
+              <div class="add-rule-title mono">+ Nueva Transición δ(q, s) → (q', s', D)</div>
+              <div class="add-rule-grid">
+                <div class="mini-field">
+                  <label for="newFrom">Estado q</label>
+                  <select id="newFrom" class="vapor-select mono"></select>
+                </div>
+                <div class="mini-field">
+                  <label for="newRead">Lee s</label>
+                  <select id="newRead" class="vapor-select mono"></select>
+                </div>
+                <div class="mini-field">
+                  <label for="newTo">Nuevo q'</label>
+                  <select id="newTo" class="vapor-select mono"></select>
+                </div>
+                <div class="mini-field">
+                  <label for="newWrite">Escribe s'</label>
+                  <select id="newWrite" class="vapor-select mono"></select>
+                </div>
+                <div class="mini-field">
+                  <label for="newDir">Dir D</label>
+                  <select id="newDir" class="vapor-select mono">
+                    <option value="R">R (Derecha)</option>
+                    <option value="L">L (Izquierda)</option>
+                    <option value="S">S (Quieto)</option>
+                  </select>
+                </div>
+                <div class="mini-field mini-field-note">
+                  <label for="newNote">Descripción (opcional)</label>
+                  <input id="newNote" type="text" class="vapor-input" placeholder="Ej. Marca 0 con X" />
+                </div>
+                <div class="mini-field mini-field-btn">
+                  <button type="submit" class="btn btn-cyan btn-sm">+ Agregar</button>
+                </div>
+              </div>
+              <p id="addRuleError" class="form-error-msg" hidden></p>
+            </form>
+
+            <div class="table-toolbar">
+              <div class="filter-group">
+                <label for="stateFilter" class="mono">Filtrar por estado:</label>
+                <select id="stateFilter" class="vapor-select mono">
+                  <option value="__ALL__">Todos</option>
+                </select>
+              </div>
+              <span id="transitionCountBadge" class="mono count-badge">15 reglas</span>
+            </div>
+
+            <div class="table-scroll">
+              <table class="vapor-table mono" id="transitionsTable">
+                <thead>
+                  <tr>
+                    <th>q (Origen)</th>
+                    <th>s (Lee)</th>
+                    <th>q' (Destino)</th>
+                    <th>s' (Escribe)</th>
+                    <th>D</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="transitionsBody">
+                  <!-- Filas dinámicas -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 2: TUPLA FORMAL -->
+          <div id="tab-formal" class="tab-pane">
+            <form id="formalTupleForm" class="formal-form">
+              <div class="formal-grid">
+                <div class="form-group full-span">
+                  <label for="inputStates">Estados Q (separados por coma)</label>
+                  <input id="inputStates" type="text" class="vapor-input mono" />
+                </div>
+
+                <div class="form-group">
+                  <label for="inputInitial">Estado Inicial q₀</label>
+                  <input id="inputInitial" type="text" class="vapor-input mono" />
+                </div>
+
+                <div class="form-group">
+                  <label for="inputBlank">Símbolo Blanco (B o ⊔)</label>
+                  <div class="blank-input-wrap">
+                    <input id="inputBlank" type="text" maxlength="1" class="vapor-input mono" />
+                    <button type="button" class="btn btn-sm btn-ghost blank-preset" data-blank="⊔" title="Usar ⊔">⊔</button>
+                    <button type="button" class="btn btn-sm btn-ghost blank-preset" data-blank="B" title="Usar B">B</button>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="inputAccept">Estados de Aceptación F (coma)</label>
+                  <input id="inputAccept" type="text" class="vapor-input mono" />
+                </div>
+
+                <div class="form-group">
+                  <label for="inputReject">Estados de Rechazo q<sub>rej</sub> (coma)</label>
+                  <input id="inputReject" type="text" class="vapor-input mono" />
+                </div>
+
+                <div class="form-group">
+                  <label for="inputAlphabet">Alfabeto de Entrada Σ (coma)</label>
+                  <input id="inputAlphabet" type="text" class="vapor-input mono" />
+                </div>
+
+                <div class="form-group">
+                  <label for="inputTapeAlphabet">Alfabeto de Cinta Γ (coma)</label>
+                  <input id="inputTapeAlphabet" type="text" class="vapor-input mono" />
+                </div>
+              </div>
+
+              <div class="formal-actions">
+                <button type="submit" class="btn btn-cyan">Aplicar Definición Formal</button>
+                <button id="btnClearRules" type="button" class="btn btn-outline-magenta">Vaciar Reglas δ</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- COLUMNA DERECHA: HISTORIAL DE EJECUCIÓN Y MAPA DE ESTADOS -->
+        <section class="glass-panel history-panel" aria-label="Historial Completo de Ejecución">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-tag">03 // TRAZABILIDAD Y ESTADOS</span>
+              <h2 class="panel-title">Historial Completo de Ejecución</h2>
+            </div>
+            <div class="history-actions">
+              <button id="btnExportCsv" type="button" class="btn btn-sm btn-ghost" title="Descargar trazabilidad en formato CSV">
+                ⬇ Exportar CSV
+              </button>
+            </div>
+          </div>
+
+          <!-- Mapa visual de estados Q -->
+          <div class="state-radar">
+            <span class="radar-label mono">Estados (Q):</span>
+            <div id="stateChipsContainer" class="state-chips"></div>
+          </div>
+
+          <!-- Tabla de trazabilidad -->
+          <div id="historyTableScroll" class="table-scroll history-scroll">
+            <table class="vapor-table mono" id="historyTable">
+              <thead>
+                <tr>
+                  <th>Paso #</th>
+                  <th>Estado Actual</th>
+                  <th>Pos. Cabezal</th>
+                  <th>Símbolo Leído</th>
+                  <th>Instrucción Aplicada</th>
+                  <th>Dir</th>
+                  <th>Estado de la Cinta</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody">
+                <!-- Filas dinámicas -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Guía rápida del algoritmo 0^n 1^n -->
+          <div class="algo-guide">
+            <div class="algo-guide-title">Lógica de marcado y verificación para L = { 0ⁿ1ⁿ | n ≥ 1 }</div>
+            <div class="algo-steps mono">
+              <span><strong>q0:</strong> Lee <code>0</code> → escribe <code>X</code>, mueve <code>R</code> (va a <code>q1</code>). Si lee <code>Y</code> → va a <code>q3</code>.</span>
+              <span><strong>q1:</strong> Salta <code>0</code> y <code>Y</code> a la derecha; al leer <code>1</code> → escribe <code>Y</code>, mueve <code>L</code> (va a <code>q2</code>).</span>
+              <span><strong>q2:</strong> Retrocede por <code>0</code> y <code>Y</code> hasta <code>X</code> → mueve <code>R</code> (vuelve a <code>q0</code>).</span>
+              <span><strong>q3:</strong> Verifica solo <code>Y</code> hasta <code>⊔</code> → <code>q_accept</code>; cualquier <code>0</code> o <code>1</code> sobrante → <code>q_reject</code>.</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Pie de página con créditos académicos exactos -->
+    <footer class="vapor-footer glass-panel">
+      <p>
+        Instituto Tecnológico de Pachuca | Alumno: Fernando Vidal Delgado (23200905) | Catedrático: Mtro. Diego David Pérez Spíndola | Asignatura: Lenguajes y Autómatas I
+      </p>
+    </footer>
+  </div>
+
+  <script defer src="turingEngine.js"></script>
+  <script defer src="uiRenderer.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>
