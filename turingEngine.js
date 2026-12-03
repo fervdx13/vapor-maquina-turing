@@ -21,6 +21,7 @@
    */
   function createDefault0n1nMachine() {
     return {
+      presetId: '0n1n',
       name: 'Reconocedor L = { 0ⁿ1ⁿ | n ≥ 1 }',
       description:
         'Máquina de Turing determinista de una cinta que marca pares (0 → X, 1 → Y) y verifica n ≥ 1.',
@@ -179,32 +180,116 @@
   }
 
   /**
-   * Máquina adicional opcional: Paridad par de '1' sobre {0,1}.
+   * Inversor de Bits (Complemento a 1) sobre {0, 1}.
    */
-  function createEvenOnesMachine() {
+  function createBitInverterMachine() {
     return {
-      name: 'Paridad Par de 1s sobre {0, 1}',
-      description: 'Acepta cadenas binarias con una cantidad par de símbolos 1.',
-      states: ['q_even', 'q_odd', 'q_accept', 'q_reject'],
-      initialState: 'q_even',
+      presetId: 'bitInverter',
+      name: 'Inversor de Bits (Complemento a 1)',
+      description: 'Invierte cada símbolo 0 → 1 y 1 → 0 de izquierda a derecha hasta encontrar blanco.',
+      states: ['q0', 'q_accept', 'q_reject'],
+      initialState: 'q0',
       acceptStates: ['q_accept'],
       rejectStates: ['q_reject'],
       inputAlphabet: ['0', '1'],
       tapeAlphabet: ['0', '1', '⊔'],
       blankSymbol: '⊔',
       transitions: [
-        { id: 'e1', from: 'q_even', read: '0', to: 'q_even', write: '0', dir: 'R', note: '0 no altera la paridad (par).' },
-        { id: 'e2', from: 'q_even', read: '1', to: 'q_odd', write: '1', dir: 'R', note: '1 cambia la paridad a impar.' },
-        { id: 'e3', from: 'q_even', read: '⊔', to: 'q_accept', write: '⊔', dir: 'S', note: 'Fin de cadena con cantidad par de 1s.' },
-        { id: 'e4', from: 'q_odd', read: '0', to: 'q_odd', write: '0', dir: 'R', note: '0 no altera la paridad (impar).' },
-        { id: 'e5', from: 'q_odd', read: '1', to: 'q_even', write: '1', dir: 'R', note: '1 cambia la paridad a par.' },
-        { id: 'e6', from: 'q_odd', read: '⊔', to: 'q_reject', write: '⊔', dir: 'S', note: 'Fin de cadena con cantidad impar de 1s.' }
+        { id: 'bi1', from: 'q0', read: '0', to: 'q0', write: '1', dir: 'R', note: 'Invierte 0 a 1 y avanza a la derecha.' },
+        { id: 'bi2', from: 'q0', read: '1', to: 'q0', write: '0', dir: 'R', note: 'Invierte 1 a 0 y avanza a la derecha.' },
+        { id: 'bi3', from: 'q0', read: '⊔', to: 'q_accept', write: '⊔', dir: 'S', note: 'Complemento a 1 completado al alcanzar el blanco.' }
       ]
     };
   }
 
+  /**
+   * Reconocedor de Palíndromos Binarios sobre {0, 1}.
+   */
+  function createBinaryPalindromeMachine() {
+    return {
+      presetId: 'palindrome',
+      name: 'Palíndromos Binarios',
+      description: 'Verifica si una cadena binaria se lee igual de izquierda a derecha y de derecha a izquierda.',
+      states: ['q0', 'q1', 'q2', 'q3', 'q4', 'q5', 'q_accept', 'q_reject'],
+      initialState: 'q0',
+      acceptStates: ['q_accept'],
+      rejectStates: ['q_reject'],
+      inputAlphabet: ['0', '1'],
+      tapeAlphabet: ['0', '1', '⊔'],
+      blankSymbol: '⊔',
+      transitions: [
+        { id: 'p1', from: 'q0', read: '⊔', to: 'q_accept', write: '⊔', dir: 'S', note: 'Cadena vacía o todos los extremos emparejados: es palíndromo.' },
+        { id: 'p2', from: 'q0', read: '0', to: 'q1', write: '⊔', dir: 'R', note: 'Borra 0 inicial y busca un 0 coincidente al final.' },
+        { id: 'p3', from: 'q0', read: '1', to: 'q3', write: '⊔', dir: 'R', note: 'Borra 1 inicial y busca un 1 coincidente al final.' },
+
+        { id: 'p4', from: 'q1', read: '0', to: 'q1', write: '0', dir: 'R', note: 'Avanza hacia el extremo derecho buscando el blanco.' },
+        { id: 'p5', from: 'q1', read: '1', to: 'q1', write: '1', dir: 'R', note: 'Avanza hacia el extremo derecho buscando el blanco.' },
+        { id: 'p6', from: 'q1', read: '⊔', to: 'q2', write: '⊔', dir: 'L', note: 'Retrocede una celda para revisar el último símbolo.' },
+
+        { id: 'p7', from: 'q2', read: '⊔', to: 'q_accept', write: '⊔', dir: 'S', note: 'Quedaba un único 0 central: es palíndromo.' },
+        { id: 'p8', from: 'q2', read: '0', to: 'q5', write: '⊔', dir: 'L', note: 'Extremos 0–0 coinciden; borra y regresa al inicio.' },
+        { id: 'p9', from: 'q2', read: '1', to: 'q_reject', write: '1', dir: 'S', note: 'No es palíndromo: inició con 0 y terminó con 1.' },
+
+        { id: 'p10', from: 'q3', read: '0', to: 'q3', write: '0', dir: 'R', note: 'Avanza hacia el extremo derecho buscando el blanco.' },
+        { id: 'p11', from: 'q3', read: '1', to: 'q3', write: '1', dir: 'R', note: 'Avanza hacia el extremo derecho buscando el blanco.' },
+        { id: 'p12', from: 'q3', read: '⊔', to: 'q4', write: '⊔', dir: 'L', note: 'Retrocede una celda para revisar el último símbolo.' },
+
+        { id: 'p13', from: 'q4', read: '⊔', to: 'q_accept', write: '⊔', dir: 'S', note: 'Quedaba un único 1 central: es palíndromo.' },
+        { id: 'p14', from: 'q4', read: '1', to: 'q5', write: '⊔', dir: 'L', note: 'Extremos 1–1 coinciden; borra y regresa al inicio.' },
+        { id: 'p15', from: 'q4', read: '0', to: 'q_reject', write: '0', dir: 'S', note: 'No es palíndromo: inició con 1 y terminó con 0.' },
+
+        { id: 'p16', from: 'q5', read: '0', to: 'q5', write: '0', dir: 'L', note: 'Regresa al extremo izquierdo de la subcadena restante.' },
+        { id: 'p17', from: 'q5', read: '1', to: 'q5', write: '1', dir: 'L', note: 'Regresa al extremo izquierdo de la subcadena restante.' },
+        { id: 'p18', from: 'q5', read: '⊔', to: 'q0', write: '⊔', dir: 'R', note: 'Posicionada en el nuevo inicio; repite verificación.' }
+      ]
+    };
+  }
+
+  /**
+   * Suma Unaria (1^n + 1^m → 1^(n+m)) sobre {1, +}.
+   */
+  function createUnaryAdditionMachine() {
+    return {
+      presetId: 'unaryAdd',
+      name: 'Suma Unaria (1ⁿ + 1ᵐ)',
+      description: 'Calcula 1ⁿ + 1ᵐ sustituyendo "+" por "1" y eliminando el último "1".',
+      states: ['q0', 'q1', 'q2', 'q_accept', 'q_reject'],
+      initialState: 'q0',
+      acceptStates: ['q_accept'],
+      rejectStates: ['q_reject'],
+      inputAlphabet: ['1', '+'],
+      tapeAlphabet: ['1', '+', '⊔'],
+      blankSymbol: '⊔',
+      transitions: [
+        { id: 'ua1', from: 'q0', read: '1', to: 'q0', write: '1', dir: 'R', note: 'Avanza sobre el primer sumando unario.' },
+        { id: 'ua2', from: 'q0', read: '+', to: 'q1', write: '1', dir: 'R', note: 'Reemplaza "+" por "1" para concatenar ambos sumandos.' },
+        { id: 'ua3', from: 'q0', read: '⊔', to: 'q_reject', write: '⊔', dir: 'S', note: 'Falta el operador "+" en la expresión unaria.' },
+
+        { id: 'ua4', from: 'q1', read: '1', to: 'q1', write: '1', dir: 'R', note: 'Recorre el segundo sumando hasta el blanco final.' },
+        { id: 'ua5', from: 'q1', read: '+', to: 'q_reject', write: '+', dir: 'S', note: 'Operador "+" duplicado: formato inválido.' },
+        { id: 'ua6', from: 'q1', read: '⊔', to: 'q2', write: '⊔', dir: 'L', note: 'Alcanzó el final; retrocede una celda para ajustar.' },
+
+        { id: 'ua7', from: 'q2', read: '1', to: 'q_accept', write: '⊔', dir: 'S', note: 'Elimina el "1" excedente: suma unaria completada.' },
+        { id: 'ua8', from: 'q2', read: '⊔', to: 'q_reject', write: '⊔', dir: 'S', note: 'Expresión inválida.' }
+      ]
+    };
+  }
+
+  const DEFAULT_SUITE_INPUTS = [
+    '01',
+    '0011',
+    '000111',
+    '00001111',
+    '001',
+    '011',
+    '0101',
+    '00011',
+    '111000'
+  ];
+
   function cloneMachine(machine) {
     return {
+      presetId: machine.presetId || null,
       name: machine.name || 'Máquina Personalizada',
       description: machine.description || '',
       states: [...(machine.states || [])],
@@ -661,16 +746,67 @@
     }
   }
 
+  /**
+   * Ejecuta un conjunto de cadenas de prueba sobre una máquina dada sin alterar
+   * el estado del simulador activo en la interfaz.
+   */
+  function runTestSuite(machine, inputs = DEFAULT_SUITE_INPUTS, options = {}) {
+    const validation = validateMachine(machine);
+    return inputs.map((rawInput) => {
+      const input = String(rawInput ?? '');
+      const inputCheck = validateInputString(input, machine);
+      if (!validation.valid) {
+        return {
+          input,
+          validInput: inputCheck.valid,
+          status: 'invalid_machine',
+          finalState: '—',
+          steps: 0,
+          finalTape: '—',
+          verdictReason: validation.errors[0]
+        };
+      }
+      if (!inputCheck.valid) {
+        return {
+          input,
+          validInput: false,
+          status: 'invalid_input',
+          finalState: '—',
+          steps: 0,
+          finalTape: '—',
+          verdictReason: inputCheck.message
+        };
+      }
+
+      const sim = new TuringSimulator(machine, options);
+      sim.reset(input);
+      const finalSnap = sim.runAll();
+      return {
+        input,
+        validInput: true,
+        status: finalSnap.status,
+        finalState: finalSnap.state,
+        steps: finalSnap.step,
+        finalTape: sim.formatTapeString(finalSnap, 0),
+        verdictReason: finalSnap.verdictReason
+      };
+    });
+  }
+
   return {
     VALID_DIRECTIONS,
     DEFAULT_MAX_STEPS,
+    DEFAULT_SUITE_INPUTS,
     createDefault0n1nMachine,
-    createEvenOnesMachine,
+    createBitInverterMachine,
+    createBinaryPalindromeMachine,
+    createUnaryAdditionMachine,
     cloneMachine,
     parseSymbolList,
     validateMachine,
     validateInputString,
     formatRule,
+    runTestSuite,
     TuringSimulator
   };
 });

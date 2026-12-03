@@ -16,6 +16,9 @@
       machineStatusText: document.getElementById('machineStatusText'),
       presetSelect: document.getElementById('presetSelect'),
       btnRestoreDefault: document.getElementById('btnRestoreDefault'),
+      btnCrtToggle: document.getElementById('btnCrtToggle'),
+      crtIcon: document.getElementById('crtIcon'),
+      crtLabel: document.getElementById('crtLabel'),
       btnAudioToggle: document.getElementById('btnAudioToggle'),
       audioIcon: document.getElementById('audioIcon'),
       audioLabel: document.getElementById('audioLabel'),
@@ -79,7 +82,12 @@
 
       stateChipsContainer: document.getElementById('stateChipsContainer'),
       historyBody: document.getElementById('historyBody'),
-      btnExportCsv: document.getElementById('btnExportCsv')
+      btnExportCsv: document.getElementById('btnExportCsv'),
+
+      stateGraphSvg: document.getElementById('stateGraphSvg'),
+      btnRunSuite: document.getElementById('btnRunSuite'),
+      suiteBody: document.getElementById('suiteBody'),
+      suiteSummaryBadge: document.getElementById('suiteSummaryBadge')
     };
 
     const audio = new RetroAudio();
@@ -123,14 +131,36 @@
       });
     }
 
+    function getRecentWritePositions() {
+      const positions = [];
+      for (let i = Math.max(0, simulator.cursor - 2); i < simulator.cursor; i++) {
+        const s = simulator.history[i];
+        if (s && s.changedCellPos !== null && s.changedTo !== null) {
+          positions.push(s.changedCellPos);
+        }
+      }
+      return positions;
+    }
+
+    function handleGraphNodeClick(stateName) {
+      el.stateFilter.value =
+        el.stateFilter.value === stateName ? '__ALL__' : stateName;
+      const snap = simulator.getCurrentSnapshot();
+      ui.renderTransitionsTable(machine, snap.appliedRule, el.stateFilter.value, {
+        onUpdateRule: handleUpdateRule,
+        onDeleteRule: handleDeleteRule
+      });
+    }
+
     function renderSimulationView(scrollTape = true) {
       const snapshot = simulator.getCurrentSnapshot();
       const validation = Engine.validateMachine(machine);
 
       ui.renderHeaderMachineInfo(machine, validation);
       ui.renderValidationBox(validation);
-      ui.renderTape(snapshot, machine, scrollTape);
+      ui.renderTape(snapshot, machine, scrollTape, getRecentWritePositions());
       ui.renderTelemetryAndVerdict(snapshot, isPlaying);
+      ui.renderStateGraph(machine, snapshot, handleGraphNodeClick);
       ui.renderStateChips(machine, snapshot.state);
       ui.renderControlsState({
         canBack: simulator.canStepBackward(),
@@ -242,6 +272,11 @@
       simulator.setMachine(machine);
       if (resetInput) {
         simulator.reset(el.tapeInput.value);
+      }
+      if (el.suiteSummaryBadge && el.suiteBody) {
+        el.suiteSummaryBadge.textContent = 'Listo para evaluar 9 cadenas';
+        el.suiteBody.innerHTML =
+          '<tr><td colspan="6" class="suite-empty-cell">Pulsa <strong>⚡ Ejecutar Suite Completa</strong> para probar automáticamente las 9 cadenas sobre la máquina activa.</td></tr>';
       }
       updateInputValidation();
       syncMachineEditorUI();
@@ -378,6 +413,24 @@
       if (next) audio.playStep();
     });
 
+    el.btnCrtToggle.addEventListener('click', () => {
+      const next = !document.body.classList.contains('crt-mode');
+      document.body.classList.toggle('crt-mode', next);
+      el.btnCrtToggle.classList.toggle('is-on', next);
+      el.btnCrtToggle.setAttribute('aria-pressed', String(next));
+      el.crtLabel.textContent = next ? 'CRT ON' : 'CRT OFF';
+      audio.playStep();
+    });
+
+    el.btnRunSuite.addEventListener('click', () => {
+      const results = Engine.runTestSuite(machine);
+      ui.renderTestSuiteResults(results, (str) => {
+        loadInputString(str);
+        audio.playStep();
+      });
+      audio.playAccept();
+    });
+
     el.btnRestoreDefault.addEventListener('click', () => {
       el.presetSelect.value = '0n1n';
       applyUpdatedMachine(Engine.createDefault0n1nMachine(), true);
@@ -390,9 +443,15 @@
       if (val === '0n1n') {
         applyUpdatedMachine(Engine.createDefault0n1nMachine(), true);
         loadInputString('0011');
-      } else if (val === 'evenOnes') {
-        applyUpdatedMachine(Engine.createEvenOnesMachine(), true);
-        loadInputString('101101');
+      } else if (val === 'bitInverter') {
+        applyUpdatedMachine(Engine.createBitInverterMachine(), true);
+        loadInputString('101100');
+      } else if (val === 'palindrome') {
+        applyUpdatedMachine(Engine.createBinaryPalindromeMachine(), true);
+        loadInputString('0110');
+      } else if (val === 'unaryAdd') {
+        applyUpdatedMachine(Engine.createUnaryAdditionMachine(), true);
+        loadInputString('111+11');
       }
       audio.playWrite();
     });
@@ -460,6 +519,7 @@
     el.formalTupleForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const updated = Engine.cloneMachine(machine);
+      updated.presetId = null;
       updated.name = 'Máquina Personalizada';
       updated.states = Engine.parseSymbolList(el.inputStates.value);
       updated.initialState = el.inputInitial.value.trim();

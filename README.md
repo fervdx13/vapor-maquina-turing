@@ -12,11 +12,18 @@ $$L = \{ 0^n 1^n \mid n \ge 1 \}$$
 
 **VAPOR-MT** permite experimentar con la teoría de la computación de forma visual e interactiva sin dependencias externas ni pasos de compilación:
 
-- **Cinta visual infinita simulada:** Desplazamiento horizontal con expansión dinámica de celdas en blanco (`⊔`) hacia la izquierda (índices negativos) y derecha, indicador animado del cabezal de lectura/escritura y resaltado de sobrescrituras (`0 → X`, `1 → Y`).
+- **Cinta visual infinita simulada:** Desplazamiento horizontal con expansión dinámica de celdas en blanco (`⊔`) hacia la izquierda (índices negativos) y derecha, indicador animado del cabezal con dirección (`◄ L` / `R ►` / `◆ S`) y destello/rastro neón al sobrescribir (`0 → X`, `1 → Y`).
+- **Grafo de Estados SVG Interactivo en Vivo:** Diagrama dinámico con nodos circulares, doble círculo para aceptación, nodo terminal de rechazo, aristas curvas y auto-bucles sincronizados en tiempo real con `turingEngine.js` (resaltando el estado actual, la transición $\delta$ ejecutada y el veredicto final en cyan o magenta). Al editar o cambiar la máquina, el grafo se reorganiza dinámicamente.
+- **Suite de Pruebas Automática (1-Clic):** Botón **⚡ Ejecutar Suite Completa** que evalúa automáticamente las 9 cadenas de referencia (`01`, `0011`, `000111`, `00001111`, `001`, `011`, `0101`, `00011`, `111000`) mostrando resultado, estado final, total de pasos, cinta final y botón para cargar cualquier caso en la cinta principal.
+- **Selector de Máquinas Precargadas:** Mantiene $L = \{0^n 1^n \mid n \ge 1\}$ por defecto e incluye ejemplos adicionales listos para explorar:
+  - `L = { 0^n 1^n | n ≥ 1 }` *(Por defecto)*
+  - `Inversor de Bits (Complemento a 1)`
+  - `Palíndromos Binarios`
+  - `Suma Unaria (1^n + 1^m)`
 - **Control total de ejecución:** Botones de **Paso Siguiente**, **Paso Anterior** (con historial reversible por snapshots), **Auto-Play / Pausar**, **Ejecutar Todo**, **Reiniciar**, control deslizante de velocidad y atajos de teclado.
 - **Editor formal integrado:** Permite modificar los componentes de la tupla ($Q, q_0, F, q_{rej}, \Sigma, \Gamma, B/\sqcup$) y agregar, editar o eliminar transiciones $\delta(q, s) = (q', s', D)$ con validación en tiempo real.
 - **Trazabilidad completa:** Tabla de historial paso a paso con exportación a **CSV** e inspección directa haciendo clic en cualquier fila.
-- **Síntesis de audio retro (Web Audio API):** Efectos sonoros synthwave activables/desactivables para avances, escrituras en cinta, aceptación y rechazo.
+- **Atmósfera Vaporwave y Audio Retro:** Filtro opcional de monitor **CRT retro** (*scanlines* suaves desde la barra superior) y sintetizador opcional con **Web Audio API** para pasos, escrituras, aceptación y rechazo.
 
 ---
 

@@ -20,13 +20,14 @@
     <div class="vapor-sun"></div>
     <div class="vapor-grid-plane"></div>
     <div class="vapor-scanlines"></div>
+    <div class="crt-overlay"></div>
   </div>
 
   <div class="app-shell">
     <!-- Barra Superior -->
     <header class="topbar glass-panel">
       <div class="brand-block">
-        <div class="brand-badge">AUTOMATA // ENGINE v1.0</div>
+        <div class="brand-badge">AUTOMATA // ENGINE v2.0</div>
         <h1 class="brand-title">
           <span class="neon-cyan">VAPOR-MT</span>
           <span class="title-sep">//</span>
@@ -46,14 +47,21 @@
 
         <div class="preset-group">
           <label for="presetSelect" class="sr-only">Plantilla de Máquina</label>
-          <select id="presetSelect" class="vapor-select" title="Seleccionar máquina preconfigurada">
+          <select id="presetSelect" class="vapor-select" title="Seleccionar máquina de Turing preconfigurada">
             <option value="0n1n">L = { 0ⁿ1ⁿ | n ≥ 1 } (Por defecto)</option>
-            <option value="evenOnes">Paridad Par de 1s sobre {0,1}</option>
+            <option value="bitInverter">Inversor de Bits (Complemento a 1)</option>
+            <option value="palindrome">Palíndromos Binarios</option>
+            <option value="unaryAdd">Suma Unaria (1ⁿ + 1ᵐ)</option>
           </select>
           <button id="btnRestoreDefault" class="btn btn-outline-gold" type="button" title="Restaurar la Máquina de Turing determinista para L = {0ⁿ1ⁿ | n ≥ 1}">
             ↺ Restaurar 0ⁿ1ⁿ
           </button>
         </div>
+
+        <button id="btnCrtToggle" class="btn btn-crt" type="button" aria-pressed="false" title="Activar o desactivar filtro sutil de monitor CRT retro">
+          <span id="crtIcon">📺</span>
+          <span id="crtLabel">CRT OFF</span>
+        </button>
 
         <button id="btnAudioToggle" class="btn btn-audio is-on" type="button" aria-pressed="true" title="Activar o desactivar sintetizador retro Web Audio">
           <span id="audioIcon">🔊</span>
@@ -127,6 +135,7 @@
             <span class="tape-legend mono">
               <span class="legend-chip chip-head">Cabezal</span>
               <span class="legend-chip chip-written">Celda escrita</span>
+              <span class="legend-chip chip-trail">Rastro neón</span>
               <span class="legend-chip chip-marked">Marca (X / Y)</span>
               <span class="legend-chip chip-blank">Blanco (⊔)</span>
             </span>
@@ -212,13 +221,83 @@
         </div>
       </section>
 
+      <!-- SECCIÓN VISUAL v2.0: GRAFO DE ESTADOS SVG + SUITE DE PRUEBAS AUTOMÁTICA -->
+      <div class="visual-v2-grid">
+        <!-- GRAFO DE ESTADOS SVG INTERACTIVO EN VIVO -->
+        <section class="glass-panel graph-panel" aria-label="Grafo de Estados Interactivo SVG">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-tag">02 // GRAFO DE ESTADOS SVG EN VIVO</span>
+              <h2 class="panel-title">Diagrama de Transiciones (Autómata)</h2>
+            </div>
+            <div class="graph-legend mono">
+              <span class="g-leg g-active">● Estado Actual</span>
+              <span class="g-leg g-edge">➔ Transición δ</span>
+              <span class="g-leg g-accept">◎ Aceptación</span>
+              <span class="g-leg g-reject">⊗ Rechazo</span>
+            </div>
+          </div>
+
+          <div class="svg-graph-frame">
+            <svg
+              id="stateGraphSvg"
+              class="state-graph-svg"
+              viewBox="0 0 820 380"
+              role="img"
+              aria-label="Diagrama de estados y transiciones de la Máquina de Turing"
+            ></svg>
+          </div>
+          <p class="graph-hint mono">
+            Sincronizado en tiempo real con el motor · Haz clic en un nodo para filtrar sus reglas δ en el editor.
+          </p>
+        </section>
+
+        <!-- PANEL SUITE DE PRUEBAS AUTOMÁTICA (1-CLIC) -->
+        <section class="glass-panel suite-panel" aria-label="Suite de Pruebas Automática">
+          <div class="panel-header">
+            <div class="panel-title-wrap">
+              <span class="panel-tag">03 // VALIDACIÓN AUTOMÁTICA (1-CLIC)</span>
+              <h2 class="panel-title">Suite de Pruebas Automática</h2>
+            </div>
+            <div class="suite-header-actions">
+              <span id="suiteSummaryBadge" class="suite-summary mono">Listo para evaluar 9 cadenas</span>
+              <button id="btnRunSuite" type="button" class="btn btn-cyan">
+                ⚡ Ejecutar Suite Completa
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll suite-scroll">
+            <table class="vapor-table mono" id="suiteTable">
+              <thead>
+                <tr>
+                  <th>Cadena</th>
+                  <th>Resultado</th>
+                  <th>Estado Final</th>
+                  <th>Pasos</th>
+                  <th>Cinta Final</th>
+                  <th>Cargar</th>
+                </tr>
+              </thead>
+              <tbody id="suiteBody">
+                <tr>
+                  <td colspan="6" class="suite-empty-cell">
+                    Pulsa <strong>⚡ Ejecutar Suite Completa</strong> para probar automáticamente las 9 cadenas sobre la máquina activa.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
       <!-- ÁREA INFERIOR DE 2 COLUMNAS -->
       <div class="workbench-grid">
         <!-- COLUMNA IZQUIERDA: DEFINICIÓN FORMAL Y TABLA DE TRANSICIONES -->
         <section class="glass-panel editor-panel" aria-label="Definición Formal y Transiciones">
           <div class="panel-header">
             <div class="panel-title-wrap">
-              <span class="panel-tag">02 // DEFINICIÓN FORMAL Y REGLAS δ</span>
+              <span class="panel-tag">04 // DEFINICIÓN FORMAL Y REGLAS δ</span>
               <h2 class="panel-title">Arquitectura de la Máquina</h2>
             </div>
             <div class="tab-switcher" role="tablist">
@@ -364,7 +443,7 @@
         <section class="glass-panel history-panel" aria-label="Historial Completo de Ejecución">
           <div class="panel-header">
             <div class="panel-title-wrap">
-              <span class="panel-tag">03 // TRAZABILIDAD Y ESTADOS</span>
+              <span class="panel-tag">05 // TRAZABILIDAD Y ESTADOS</span>
               <h2 class="panel-title">Historial Completo de Ejecución</h2>
             </div>
             <div class="history-actions">
